@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Framework main can move without a push here -- catch drift even on a quiet week.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # tradingkit depends on TA-Lib's C library, not just the Python bindings -- same
+      # build steps as the framework's own CI (github.com/nivolon/trading-framework).
+      - name: Cache TA-Lib build
+        id: cache-ta-lib
+        uses: actions/cache@v4
+        with:
+          path: |
+            /usr/lib/libta-lib*
+            /usr/lib/pkgconfig/ta-lib.pc
+            /usr/include/ta-lib
+          key: ta-lib-0.6.4-${{ runner.os }}
+
+      - name: Build TA-Lib from source
+        if: steps.cache-ta-lib.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://github.com/ta-lib/ta-lib/releases/download/v0.6.4/ta-lib-0.6.4-src.tar.gz | tar xz
+          cd ta-lib-0.6.4
+          ./configure --prefix=/usr
+          make -j$(nproc)
+          sudo make install
+          cd ..
+          rm -rf ta-lib-0.6.4
+
+      - name: Refresh linker cache
+        run: sudo ldconfig
+
+      # Deliberately not the PyPI release: this repo's job is to catch framework
+      # regressions before they ship, so it always tracks framework main.
+      - name: Install tradingkit from framework main
+        run: pip install "tradingkit-py @ git+https://github.com/nivolon/trading-framework.git@main"
+
+      - name: Install example + test deps
+        run: pip install -e ".[dev]"
+
+      - name: Test (pytest)
+        run: pytest -v
