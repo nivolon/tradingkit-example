@@ -15,10 +15,14 @@ data and a live stream.
   same-direction closes).
 - [`strategy.py`](strategy.py) — `RsiStreakStrategy`, combines both: RSI flags
   "stretched", the streak confirms it got there in a straight line.
-- [`backtest_demo.py`](backtest_demo.py) — runs the strategy over the last 3 days of
+- [`backtest_demo.py`](backtest_demo.py) — runs the strategy over the last day of
   1-minute bars for BTC/ETH/SOL, prints signals and closed-trade P&L.
 - [`live_demo.py`](live_demo.py) — the *same* strategy, fed live bars over WebSocket,
   printing signals as they fire.
+- [`aggregation_demo.py`](aggregation_demo.py) — seeds BTC/ETH candles into ClickHouse,
+  then uses `Aggregation` to compute a live BTC/ETH spread entirely inside ClickHouse
+  (a Materialized View, not a Python loop) — see [Aggregation demo](#aggregation-demo)
+  below. Needs ClickHouse; the other three demos don't.
 
 ## Run it
 
@@ -29,6 +33,38 @@ pip install -e .
 python backtest_demo.py
 python live_demo.py --duration 60   # or omit --duration to run until Ctrl+C
 ```
+
+## Aggregation demo
+
+`aggregation_demo.py` is a separate thing from the other three — it demonstrates
+tradingkit's cross-source `Aggregation` (see the framework README's
+["Aggregation"](https://github.com/nivolon/trading-framework#aggregation) section):
+declare which ClickHouse tables/columns you need, and either write a SQL expression
+(computed live inside ClickHouse via a Materialized View, no polling) or a Python
+function for logic SQL can't express.
+
+```bash
+docker compose up -d          # local ClickHouse, one command
+python aggregation_demo.py
+```
+
+It seeds real BTC/ETH candles (same `WhiteBitDataSource` as the other demos) into
+ClickHouse, then:
+
+```python
+class BtcEthSpread(Aggregation):
+    OUTPUT_TABLE = "btc_eth_spread"
+    btc = SourceRef("candles_btc_usdt", field="close")
+    eth = SourceRef("candles_eth_usdt", field="close")
+
+    def combine_sql(self) -> str:
+        return "btc - eth"
+```
+
+`setup_aggregation()` installs the Materialized Views and backfills the data just seeded;
+`query_aggregation()` reads the result, always fresh, computed at read time — no worker,
+no polling. Point two more `SourceRef`s at your own tables and it works the same way for
+any pair of ClickHouse-backed series, not just candles.
 
 ## Tests
 

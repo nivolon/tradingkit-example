@@ -13,7 +13,7 @@ dependencies = [
 dev = ["pytest>=8", "pytest-asyncio>=0.23"]
 
 [tool.setuptools]
-py-modules = ["whitebit_source", "indicators", "strategy", "backtest_demo", "live_demo"]
+py-modules = ["whitebit_source", "indicators", "strategy", "backtest_demo", "live_demo", "aggregation_demo"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
