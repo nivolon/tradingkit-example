@@ -14,11 +14,14 @@ import time
 
 import pytest
 
+from tradingkit import parse_timeframe
 from tradingkit.pipeline import Pipeline
 
 from indicators import RSI, StreakIndicator
 from strategy import RsiStreakStrategy
 from whitebit_source import WhiteBitDataSource
+
+TIMEFRAME = parse_timeframe("1m")
 
 
 async def test_backtest_pipeline_full_cycle():
@@ -32,7 +35,7 @@ async def test_backtest_pipeline_full_cycle():
     end_ts = int(time.time())
     start_ts = end_ts - 3600  # 1h of 1m bars: enough for RSI(14) to warm up, one REST call
 
-    result = await pipeline.run("BTC_USDT", "1m", start_ts, end_ts)
+    result = await pipeline.run("BTC_USDT", TIMEFRAME, start_ts, end_ts)
 
     assert result.data.height > 0
     assert "rsi" in result.indicators

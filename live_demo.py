@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 
+from tradingkit import parse_timeframe
 from tradingkit.pipeline import Pipeline
 
 from indicators import RSI, StreakIndicator
@@ -17,6 +18,9 @@ from strategy import RsiStreakStrategy
 from whitebit_source import WhiteBitDataSource
 
 SYMBOLS = ["BTC_USDT", "ETH_USDT", "SOL_USDT"]
+# Pipeline takes an integer step in the source's own timestamp unit (WhiteBit's is
+# seconds), not a human string -- parse it here rather than having the framework guess.
+TIMEFRAME = parse_timeframe("1m")
 
 
 async def watch(symbol: str) -> None:
@@ -27,7 +31,7 @@ async def watch(symbol: str) -> None:
         strategy=RsiStreakStrategy(),
     )
     print(f"[{symbol}] watching for signals...")
-    async for sig in pipeline.run_live(symbol, "1m"):
+    async for sig in pipeline.run_live(symbol, TIMEFRAME):
         meta = sig.metadata or {}
         print(
             f"[{symbol}] {sig.type.upper()} price={sig.price} "

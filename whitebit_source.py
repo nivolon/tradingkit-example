@@ -60,7 +60,7 @@ class WhiteBitDataSource(DataSource):
     async def get_historical_data(
         self,
         symbol: str,
-        timeframe_seconds: int,
+        timeframe: int,
         start_ts: int,
         end_ts: int,
         limit: int = 5000,
@@ -91,7 +91,7 @@ class WhiteBitDataSource(DataSource):
         rows.sort(key=lambda r: r["timestamp"])
         return pl.DataFrame(rows, schema=_SCHEMA) if rows else pl.DataFrame(schema=_SCHEMA)
 
-    async def stream(self, symbol: str, timeframe_seconds: int) -> AsyncIterator[dict]:
+    async def stream(self, symbol: str, timeframe: int) -> AsyncIterator[dict]:
         subscribe_msg = json.dumps({
             "id": 1,
             "method": "candles_subscribe",

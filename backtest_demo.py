@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import time
 
+from tradingkit import parse_timeframe
 from tradingkit.pipeline import Pipeline
 
 from indicators import RSI, StreakIndicator
@@ -18,6 +19,9 @@ from strategy import RsiStreakStrategy
 from whitebit_source import WhiteBitDataSource
 
 SYMBOLS = ["BTC_USDT", "ETH_USDT", "SOL_USDT"]
+# Pipeline takes an integer step in the source's own timestamp unit (WhiteBit's is
+# seconds), not a human string -- parse it here rather than having the framework guess.
+TIMEFRAME = parse_timeframe("1m")
 LOOKBACK_S = 24 * 3600  # 1 day of 1m bars -- WhiteBit's kline endpoint caps at 1440
                         # candles per request (verified directly), so this stays a
                         # single call; a real backtest wanting more history would need
@@ -34,7 +38,7 @@ async def run_one(symbol: str) -> None:
     end_ts = int(time.time())
     start_ts = end_ts - LOOKBACK_S
 
-    result = await pipeline.run(symbol, "1m", start_ts, end_ts)
+    result = await pipeline.run(symbol, TIMEFRAME, start_ts, end_ts)
 
     print(f"\n=== {symbol}: {len(result.data)} bars, {len(result.signals)} signals ===")
     for sig in result.signals[-10:]:
