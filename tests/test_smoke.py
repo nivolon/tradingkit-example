@@ -41,15 +41,16 @@ async def test_backtest_pipeline_full_cycle():
     assert "rsi" in result.indicators
     assert "streak" in result.indicators
     for sig in result.signals:
-        assert sig.type in ("buy", "sell")
+        # This strategy's own vocabulary -- the framework mandates no field names.
+        assert sig.action in ("open_long", "close")
         assert sig.price is not None
 
-    # The exact call that used to raise AttributeError before tradingkit's Signal grew
-    # is_buy/is_sell -- a real downstream call, not a framework-internal unit test.
-    trades = result.trades
-    assert isinstance(trades, list)
-    for t in trades:
-        assert t.exit_ts >= t.entry_ts
+    # Signals as a table: the seam any analytics (PnL, equity curve) is computed over.
+    # A real downstream call, not a framework-internal unit test.
+    df = result.signals_df
+    assert "timestamp" in df.columns
+    if df.height:
+        assert set(df.columns) >= {"action", "price", "rsi", "streak"}
 
 
 async def test_stream_connects_and_yields_a_row():

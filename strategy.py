@@ -24,10 +24,14 @@ class RsiStreakStrategy(Strategy):
         if rsi is None or streak is None:
             return None
 
+        # A signal has no mandatory fields: every name below is this strategy's own
+        # vocabulary, flat rather than buried in a metadata dict. The framework adds
+        # only `timestamp`, so a price has to be put here deliberately -- it no longer
+        # guesses one from a `close` column, which not every source even has.
         if rsi < self.rsi_oversold and streak <= -self.min_streak:
-            return Signal("buy", confidence=0.7,
-                           metadata={"rsi": rsi, "streak": streak})
+            return Signal(action="open_long", price=bar.close,
+                          confidence=0.7, rsi=rsi, streak=streak)
         if rsi > self.rsi_overbought and streak >= self.min_streak:
-            return Signal("sell", confidence=0.7,
-                           metadata={"rsi": rsi, "streak": streak})
+            return Signal(action="close", price=bar.close,
+                          confidence=0.7, rsi=rsi, streak=streak)
         return None

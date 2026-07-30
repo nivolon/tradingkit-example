@@ -32,10 +32,13 @@ async def watch(symbol: str) -> None:
     )
     print(f"[{symbol}] watching for signals...")
     async for sig in pipeline.run_live(symbol, TIMEFRAME):
-        meta = sig.metadata or {}
+        # Fields are whatever the strategy emitted, plus `timestamp` and
+        # `gap_recovered` which the framework adds -- the latter marks a signal produced
+        # from a bar backfilled after a stream gap rather than from a live tick.
+        stale = " (gap-recovered)" if getattr(sig, "gap_recovered", False) else ""
         print(
-            f"[{symbol}] {sig.type.upper()} price={sig.price} "
-            f"rsi={meta.get('rsi', float('nan')):.1f} streak={meta.get('streak')}"
+            f"[{symbol}] {sig.action.upper()} price={sig.price} "
+            f"rsi={sig.rsi:.1f} streak={sig.streak}{stale}"
         )
 
 

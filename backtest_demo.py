@@ -42,15 +42,17 @@ async def run_one(symbol: str) -> None:
 
     print(f"\n=== {symbol}: {len(result.data)} bars, {len(result.signals)} signals ===")
     for sig in result.signals[-10:]:
-        meta = sig.metadata or {}
         print(
-            f"  {sig.type:>4} @ ts={sig.timestamp} price={sig.price} "
-            f"rsi={meta.get('rsi', float('nan')):.1f} streak={meta.get('streak')}"
+            f"  {sig.action:>10} @ ts={sig.timestamp} price={sig.price} "
+            f"rsi={sig.rsi:.1f} streak={sig.streak}"
         )
-    trades = result.trades
-    if trades:
-        pnl = sum(t.pnl for t in trades)
-        print(f"  {len(trades)} closed trade(s), total pnl={pnl:.4f}")
+
+    # Signals are a timestamped table whose columns are whatever the strategy emitted,
+    # so any analysis of them -- pairing positions, PnL, an equity curve -- is ordinary
+    # DataFrame work over a schema you chose, not something the framework guesses at.
+    df = result.signals_df
+    if df.height:
+        print(f"  signal columns: {df.columns}")
 
 
 async def main() -> None:
